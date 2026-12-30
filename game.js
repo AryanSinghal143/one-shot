@@ -518,6 +518,11 @@ class Play extends Phaser.Scene {
       if (this.launched || this.won) return;
       this.aiming = true;
       this.powerBar.setAlpha(1);
+      // Aim from wherever the drag STARTS, not from the ball. The ball
+      // sits near the bottom-left corner, so pulling back from it ran
+      // off the edge of the screen and full power was unreachable on
+      // every level. Starting anywhere gives the player room to pull.
+      this.dragFrom = { x: p.worldX, y: p.worldY };
       this.pointerPos = { x: p.worldX, y: p.worldY };
     });
 
@@ -541,11 +546,11 @@ class Play extends Phaser.Scene {
     });
   }
 
-  /** Slingshot: drag away from the ball, it fires the opposite way. */
+  /** Slingshot: drag in any direction, the ball fires the opposite way. */
   getPull() {
-    if (!this.pointerPos) return { x: 0, y: 0, len: 0 };
-    let dx = this.ball.x - this.pointerPos.x;
-    let dy = this.ball.y - this.pointerPos.y;
+    if (!this.pointerPos || !this.dragFrom) return { x: 0, y: 0, len: 0 };
+    let dx = this.dragFrom.x - this.pointerPos.x;
+    let dy = this.dragFrom.y - this.pointerPos.y;
     const len = Math.hypot(dx, dy);
     if (len > CFG.MAX_PULL) {
       dx = (dx / len) * CFG.MAX_PULL;

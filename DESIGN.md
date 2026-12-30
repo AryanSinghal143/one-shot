@@ -9,7 +9,10 @@ One input. One shot. If you miss, you restart instantly and try again.
 
 ## Core loop
 
-1. Player drags back from the ball to set angle and power.
+1. Player drags anywhere on screen to set angle and power. The aim is
+   RELATIVE to where the drag began, never to the ball -- the ball sits
+   near a corner, and anchoring the drag to it put full power off-screen
+   on every level. Never change this back.
 2. Player releases. The ball flies. **No further input is possible.**
 3. Within ~3 seconds the player either hits the goal or fails.
 4. Fail is instant and blameless: one key press and they are shooting again.

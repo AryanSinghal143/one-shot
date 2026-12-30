@@ -18,7 +18,7 @@ window.LEVELS = [
   // ---------- 1 : aim and power ----------
   {
     name: "Straight Line",
-    hint: "Drag back from the ball, then let go.",
+    hint: "Drag anywhere and let go. Longer drag = more power.",
     ball: { x: 120, y: 440 },
     goal: { x: 820, y: 452, w: 68, h: 68 },
     walls: [ { x: 480, y: 520, w: 960, h: 40 } ],

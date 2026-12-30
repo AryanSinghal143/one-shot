@@ -27,8 +27,8 @@ One drag. One shot. Twenty handmade levels, then endless ones that never run out
 ```
 One input. One shot. If you miss, you restart instantly and try again.
 
-Drag back from the ball to set your angle and power, let go, and watch
-your single shot fly. Arc over walls, thread narrow gaps, bank off
+Drag anywhere to set your angle and power, let go, and watch your
+single shot fly. Arc over walls, thread narrow gaps, bank off
 bouncers and stay off the spikes. There is no mid-flight steering. The
 shot you take is the shot you get.
 
@@ -58,7 +58,8 @@ precision, trajectory, singleplayer, 2d
 ## Controls (portals ask for this separately)
 
 ```
-Drag back from the ball and release to shoot.
+Drag anywhere on the screen and release to shoot.
+The further you drag, the more power.
 R or the RETRY button restarts the level.
 M toggles sound. ESC or the MENU button opens the menu.
 Works with mouse and with touch.

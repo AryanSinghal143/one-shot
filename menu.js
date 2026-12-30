@@ -79,7 +79,7 @@ class Menu extends Phaser.Scene {
     }
 
     // ---- footer ----
-    this.text(16, CFG.H + 19, 'DRAG BACK AND RELEASE TO SHOOT', 14, window.THEME.CSS.faint);
+    this.text(16, CFG.H + 19, 'DRAG ANYWHERE AND RELEASE TO SHOOT', 14, window.THEME.CSS.faint);
     this.soundText = this.text(W - 16, CFG.H + 19,
       'M SOUND ' + (SFX.muted ? 'OFF' : 'ON'), 14, window.THEME.CSS.faint, 1);
 
