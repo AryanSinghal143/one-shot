@@ -245,8 +245,8 @@ window.LEVELS = [
     goal: { x: 703, y: 440, w: 66, h: 66 },
     walls: [
       { x: 480, y: 520, w: 960, h: 40 },
-      { x: 600, y: 370, w: 28,  h: 260 },
-      { x: 806, y: 370, w: 28,  h: 260 }
+      { x: 600, y: 392, w: 28,  h: 216 },
+      { x: 812, y: 392, w: 28,  h: 216 }
     ],
     bouncers: [], hazards: []
   },
@@ -255,15 +255,15 @@ window.LEVELS = [
     name: "Crossfire",
     hint: "Spikes above. Spikes below. Thread it.",
     ball: { x: 110, y: 440 },
-    goal: { x: 870, y: 440, w: 58, h: 58 },
+    goal: { x: 870, y: 440, w: 66, h: 66 },
     walls: [
       { x: 90,  y: 500, w: 180, h: 40 },
       { x: 870, y: 494, w: 180, h: 32 }
     ],
     bouncers: [],
     hazards: [
-      { x: 470, y: 525, w: 460, h: 30 },
-      { x: 450, y: 160, w: 36,  h: 320 }
+      { x: 480, y: 525, w: 400, h: 30 },
+      { x: 450, y: 125, w: 36,  h: 250 }
     ]
   },
   // ---------- 20 : everything ----------
@@ -271,11 +271,11 @@ window.LEVELS = [
     name: "Last Word",
     hint: "Everything you have learned, in one shot.",
     ball: { x: 100, y: 430 },
-    goal: { x: 858, y: 300, w: 68, h: 68 },
+    goal: { x: 848, y: 306, w: 88, h: 88 },
     walls: [
       { x: 90,  y: 500, w: 180, h: 40 },
-      { x: 430, y: 340, w: 30,  h: 180 },
-      { x: 858, y: 348, w: 240, h: 24 }
+      { x: 430, y: 352, w: 30,  h: 108 },
+      { x: 820, y: 350, w: 330, h: 24 }
     ],
     bouncers: [ { x: 936, y: 180, w: 28, h: 300 } ],
     hazards: [ { x: 560, y: 525, w: 700, h: 30 } ]

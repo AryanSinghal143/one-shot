@@ -163,13 +163,23 @@ class Play extends Phaser.Scene {
     if (data.level === undefined) {
       const r = (RESUME.scene === 'play') ? RESUME : null;
       RESUME = {};
+      // Resume exactly where the player was, including which mode. The old
+      // version stored a single number and always resumed as if it were a
+      // campaign level, so finishing endless level 8 dropped you into
+      // campaign level 9 having never played 1-8.
+      const saved = store.get('resume', null);
+      const good = saved && typeof saved === 'object' &&
+                   typeof saved.level === 'number' && isFinite(saved.level) &&
+                   saved.level >= 0 && saved.level < 100000;
       data = r ? {
         difficulty: r.difficulty, daily: r.daily, skipIntro: r.skipIntro,
         level: r.level || 0, attempts: r.attempts || 0, streak: r.streak || 0, fresh: true
+      } : good ? {
+        difficulty: saved.difficulty, daily: false, skipIntro: !!saved.skipIntro,
+        level: Math.floor(saved.level), attempts: 0, streak: 0, fresh: true
       } : {
         difficulty: 'normal', daily: false, skipIntro: false,
-        level: Math.max(0, Math.floor(store.get('progress', 0))),
-        attempts: 0, streak: 0, fresh: true
+        level: 0, attempts: 0, streak: 0, fresh: true
       };
     }
 
@@ -234,6 +244,11 @@ class Play extends Phaser.Scene {
     this.L = L;
 
     if (!this.daily) {
+      store.set('resume', {
+        difficulty: this.diffKey,
+        skipIntro: this.skipIntro,
+        level: this.levelIndex
+      });
       if (this.inCampaign()) {
         if (this.levelIndex + 1 > store.get('campaign', 0)) {
           store.set('campaign', this.levelIndex + 1);
@@ -386,6 +401,8 @@ class Play extends Phaser.Scene {
         fontSize: size + 'px',
         color: color
       }).setDepth(20);
+      // the top row sits inside the play area, so tall obstacles pass behind it
+      t.setStroke('#070A12', 4);
       t.setOrigin(origin === undefined ? 0 : origin, 0);
       return t;
     };
@@ -429,9 +446,13 @@ class Play extends Phaser.Scene {
     this.isTouch = touch;
 
     this.hintText = label(CFG.W / 2, 42, this.L.hint || '', 15, window.THEME.CSS.dim, 0.5);
+    this.hintText.setStroke('#070A12', 5);   // levels with full-height walls run behind it
 
     this.bigText = label(CFG.W / 2, CFG.H / 2 - 44, '', 44, window.THEME.CSS.bright, 0.5).setAlpha(0);
     this.subText = label(CFG.W / 2, CFG.H / 2 + 12, '', 17, window.THEME.CSS.text, 0.5).setAlpha(0);
+    // these sit over whatever the level happens to put behind them
+    this.bigText.setStroke('#070A12', 6);
+    this.subText.setStroke('#070A12', 5);
 
     this.powerBar = this.add.rectangle(0, bar - 4, 0, 4, 0xf0f0f0)
       .setOrigin(0, 0).setDepth(21).setAlpha(0);
@@ -640,8 +661,6 @@ class Play extends Phaser.Scene {
       store.set('introCleared', true);
     }
 
-    store.set('progress', this.levelIndex + 1);
-
     let streak = this.registry.get('streak') || 0;
     streak = tries === 1 ? streak + 1 : 0;
     this.registry.set('streak', streak);
@@ -731,7 +750,11 @@ class Play extends Phaser.Scene {
     this.skipping = true;
     this.subText.setText('loading video...');
     window.PORTAL.rewarded(
-      () => { this.scene.restart(this.ctx(this.levelIndex + 1, true)); },
+      () => {
+        // a skipped level is not a cleared level
+        this.registry.set('streak', 0);
+        this.scene.restart(this.ctx(this.levelIndex + 1, true));
+      },
       () => {
         this.skipping = false;
         this.subText.setText('no video available  --  keep trying');

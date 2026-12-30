@@ -85,7 +85,13 @@ window.PORTAL = {
   // ---- loading and gameplay events (required once the SDK is present) ----
 
   loadingStart:  function () { this._call('game', 'loadingStart'); },
-  loadingStop:   function () { this._call('game', 'loadingStop'); },
+
+  /** Loading happens once at startup, not on every level. */
+  loadingStop: function () {
+    if (this._loaded) return;
+    this._loaded = true;
+    this._call('game', 'loadingStop');
+  },
 
   /** Only when the player is actually in control. Not menus, not ads. */
   gameplayStart: function () {
