@@ -412,7 +412,10 @@ class Play extends Phaser.Scene {
       return b;
     };
 
-    let rightX = CFG.W - 16;
+    // Portals put their own fullscreen / sound controls in the bottom
+    // right corner of the frame. Keep our buttons clear of it, or they
+    // get covered and stop being clickable.
+    let rightX = CFG.W - 64;
     this.menuBtn = mkButton(touch ? 'MENU' : 'ESC MENU', () => this.toMenu());
     this.menuBtn.setX(rightX);
     rightX -= this.menuBtn.width + 24;
