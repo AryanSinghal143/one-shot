@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!--PORTAL-SDK-->
+<title>One-Shot</title>
+<meta name="description" content="A one-shot physics skill game. Drag back, release, and land the ball in the goal. Six levels then endless, in three difficulties.">
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #0B0E17;
+    overflow: hidden;
+    touch-action: none;              /* stop the browser stealing the drag */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  #game { width: 100%; height: 100%; }
+  canvas { display: block; }
+
+  /* The play area is a wide 960x540. On a phone held upright that
+     scales down to a useless strip, so ask for landscape instead.
+     Pure CSS, so it costs nothing and cannot get out of sync. */
+  #rotate {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: #0B0E17;
+    color: #C3CBE0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    text-align: center;
+    padding: 24px;
+    box-sizing: border-box;
+  }
+  #rotate .phone {
+    width: 54px;
+    height: 92px;
+    border: 3px solid #44507A;
+    border-radius: 10px;
+    animation: tip 2.2s ease-in-out infinite;
+  }
+  #rotate p { margin: 0; font-size: 15px; line-height: 1.6; }
+  #rotate .dim { color: #6B7490; font-size: 13px; }
+  @keyframes tip {
+    0%, 40%  { transform: rotate(0deg); }
+    60%, 100% { transform: rotate(-90deg); }
+  }
+  @media (orientation: portrait) and (max-width: 900px) {
+    #rotate { display: flex; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #rotate .phone { animation: none; transform: rotate(-90deg); }
+  }
+</style>
+</head>
+<body>
+  <div id="game"></div>
+
+  <div id="rotate">
+    <div class="phone"></div>
+    <p>Turn your phone sideways to play.</p>
+    <p class="dim">One-Shot needs a wide screen.</p>
+  </div>
+
+  <script src="vendor/phaser.min.js"></script>
+  <script src="portal.js"></script>
+  <script src="theme.js"></script>
+  <script src="levels.js"></script>
+  <script src="generator.js"></script>
+  <script src="menu.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
