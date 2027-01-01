@@ -264,6 +264,7 @@ class Play extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(COLORS.bg);
     window.THEME.ensureTextures(this);
     window.THEME.background(this, CFG.W, CFG.H);
+    window.THEME.ambient(this, CFG.W, CFG.H);
     this.drawGhost();
 
     // ---- world -------------------------------------------------
@@ -388,12 +389,17 @@ class Play extends Phaser.Scene {
   }
 
   buildHud() {
+    const T   = window.THEME.T;
     const bar = CFG.H;
     const attempts = this.registry.get('attempts') || 0;
-    const streak = this.registry.get('streak') || 0;
+    const streak   = this.registry.get('streak')   || 0;
 
-    this.add.rectangle(0, bar, CFG.W, CFG.HUD, 0x080B14).setOrigin(0, 0).setDepth(18);
-    this.add.rectangle(0, bar, CFG.W, 2, 0x2A3354).setOrigin(0, 0).setDepth(19);
+    // Chrome sits on glass, so it reads over whatever the level puts behind it.
+    const TOPBAR = T.SP.xxl - T.SP.s;                    // 40
+    window.THEME.glass(this, CFG.W / 2, TOPBAR / 2, CFG.W, TOPBAR,
+      { radius: 0, fill: 0x0A0F1C, alpha: 0.62, depth: 16 });
+    window.THEME.glass(this, CFG.W / 2, bar + CFG.HUD / 2, CFG.W, CFG.HUD,
+      { radius: 0, fill: 0x0A0F1C, alpha: 0.72, depth: 18 });
 
     const label = (x, y, text, size, color, origin) => {
       const t = this.add.text(x, y, text, {
@@ -401,30 +407,34 @@ class Play extends Phaser.Scene {
         fontSize: size + 'px',
         color: color
       }).setDepth(20);
-      // the top row sits inside the play area, so tall obstacles pass behind it
-      t.setStroke('#070A12', 4);
-      t.setOrigin(origin === undefined ? 0 : origin, 0);
+      t.setOrigin(origin === undefined ? 0 : origin, 0.5);
       return t;
     };
 
-    label(16, 14, this.levelTag(), 16, window.THEME.CSS.text);
+    // primary: which level you are on
+    label(T.SP.l, TOPBAR / 2, this.levelTag(), T.TYPE.s, window.THEME.CSS.text)
+      .setAlpha(T.A.high);
 
+    // tertiary: how you are doing -- quieter than the level itself
     let corner;
-    if (this.daily)            corner = 'ONE LEVEL A DAY';
+    if (this.daily)             corner = 'ONE LEVEL A DAY';
     else if (this.inCampaign()) corner = 'STREAK ' + streak + '   BEST ' + store.get('campaign', 1) + '/' + window.LEVELS.length;
     else                        corner = 'STREAK ' + streak + '   BEST ' + store.get('best:' + this.diffKey, 1);
-    label(CFG.W - 16, 14, corner, 15, window.THEME.CSS.dim, 1);
+    label(CFG.W - T.SP.l, TOPBAR / 2, corner, T.TYPE.s, window.THEME.CSS.dim, 1)
+      .setAlpha(T.A.mid);
 
-    this.attemptsText = label(16, bar + 19, 'SHOTS ' + attempts, 15, window.THEME.CSS.dim);
+    this.attemptsText = label(T.SP.l, bar + CFG.HUD / 2, 'SHOTS ' + attempts,
+      T.TYPE.s, window.THEME.CSS.dim).setAlpha(T.A.mid);
 
     // Every control is tappable as well as keyed. A phone has no Esc
     // key, so without this there is no way out of a level on touch.
     const touch = this.sys.game.device.input.touch;
     const mkButton = (text, onTap) => {
-      const b = label(0, bar + 19, text, 15, window.THEME.CSS.dim, 1);
+      const b = label(0, bar + CFG.HUD / 2, text, T.TYPE.s, window.THEME.CSS.dim, 1);
+      b.setAlpha(T.A.mid);
       b.setInteractive({ useHandCursor: true });
-      b.on('pointerover', () => b.setColor(window.THEME.CSS.bright));
-      b.on('pointerout',  () => b.setColor(window.THEME.CSS.dim));
+      b.on('pointerover', () => b.setColor(window.THEME.CSS.bright).setAlpha(T.A.full));
+      b.on('pointerout',  () => b.setColor(window.THEME.CSS.dim).setAlpha(T.A.mid));
       b.on('pointerdown', (ptr, lx, ly, ev) => { if (ev) ev.stopPropagation(); onTap(); });
       return b;
     };
@@ -432,29 +442,44 @@ class Play extends Phaser.Scene {
     // Portals put their own fullscreen / sound controls in the bottom
     // right corner of the frame. Keep our buttons clear of it, or they
     // get covered and stop being clickable.
-    let rightX = CFG.W - 64;
+    let rightX = CFG.W - T.SP.huge;
     this.menuBtn = mkButton(touch ? 'MENU' : 'ESC MENU', () => this.toMenu());
     this.menuBtn.setX(rightX);
-    rightX -= this.menuBtn.width + 24;
+    rightX -= this.menuBtn.width + T.SP.l;
 
     this.soundBtn = mkButton(this.soundLabel(touch), () => this.toggleSound());
     this.soundBtn.setX(rightX);
-    rightX -= this.soundBtn.width + 24;
+    rightX -= this.soundBtn.width + T.SP.l;
 
     this.retryBtn = mkButton(touch ? 'RETRY' : 'R RETRY', () => { if (!this.won) this.restart(); });
     this.retryBtn.setX(rightX);
     this.isTouch = touch;
 
-    this.hintText = label(CFG.W / 2, 42, this.L.hint || '', 15, window.THEME.CSS.dim, 0.5);
-    this.hintText.setStroke('#070A12', 5);   // levels with full-height walls run behind it
+    // The hint gets its own pane, and leaves the moment you commit.
+    const hint = this.L.hint || '';
+    const hintY = T.SP.huge + T.SP.m;                    // 80
+    this.hintText = label(CFG.W / 2, hintY, hint, T.TYPE.m, window.THEME.CSS.text, 0.5)
+      .setAlpha(hint ? T.A.high : 0);
+    this.hintLayer = [this.hintText];
+    if (hint) {
+      const plate = window.THEME.pill(this, CFG.W / 2, hintY,
+        this.hintText.width + T.SP.xxl, T.SP.xxl - T.SP.s, { depth: 16, alpha: 0.5 });
+      this.hintLayer = plate.concat(this.hintLayer);
+    }
 
-    this.bigText = label(CFG.W / 2, CFG.H / 2 - 44, '', 44, window.THEME.CSS.bright, 0.5).setAlpha(0);
-    this.subText = label(CFG.W / 2, CFG.H / 2 + 12, '', 17, window.THEME.CSS.text, 0.5).setAlpha(0);
-    // these sit over whatever the level happens to put behind them
-    this.bigText.setStroke('#070A12', 6);
-    this.subText.setStroke('#070A12', 5);
+    // The banner is the loudest thing on screen, so it gets the thickest glass.
+    const bannerY = CFG.H / 2;
+    this.bannerLayer = window.THEME.glass(this, CFG.W / 2, bannerY,
+      T.SP.huge * 9, T.SP.xxl * 3 + T.SP.xl,             // 576 x 176
+      { depth: 22, alpha: 0.72, shadowAlpha: 0.46 });
+    this.bannerLayer.forEach(o => o.setAlpha(0));
 
-    this.powerBar = this.add.rectangle(0, bar - 4, 0, 4, 0xf0f0f0)
+    this.bigText = label(CFG.W / 2, bannerY - T.SP.l, '', T.TYPE.xl,
+      window.THEME.CSS.bright, 0.5).setAlpha(0).setDepth(23);
+    this.subText = label(CFG.W / 2, bannerY + T.SP.xl, '', T.TYPE.m,
+      window.THEME.CSS.text, 0.5).setAlpha(0).setDepth(23);
+
+    this.powerBar = this.add.rectangle(0, bar - T.SP.xs, 0, T.SP.xs, 0xf0f0f0)
       .setOrigin(0, 0).setDepth(21).setAlpha(0);
 
     this.vignette = this.add.rectangle(0, 0, CFG.W, CFG.H + CFG.HUD, 0xffffff)
@@ -479,8 +504,8 @@ class Play extends Phaser.Scene {
 
   /** A brief title card so each level feels like an arrival. */
   announceLevel() {
-    const title = this.add.text(CFG.W / 2, CFG.H / 2 - 26, (this.L.name || '').toUpperCase(), {
-      fontFamily: window.THEME.FONT, fontSize: '46px', color: window.THEME.CSS.bright
+    const title = this.add.text(CFG.W / 2, CFG.H / 2 - window.THEME.T.SP.l, (this.L.name || '').toUpperCase(), {
+      fontFamily: window.THEME.FONT, fontSize: window.THEME.T.TYPE.l + 'px', color: window.THEME.CSS.bright
     }).setOrigin(0.5).setDepth(22).setAlpha(0);
 
     let caption = '';
@@ -488,8 +513,8 @@ class Play extends Phaser.Scene {
     else if (this.inCampaign()) caption = (this.levelIndex + 1) + ' of ' + window.LEVELS.length;
     else                        caption = this.preset.label + '  ' + this.endlessNumber();
 
-    const sub = this.add.text(CFG.W / 2, CFG.H / 2 + 22, caption, {
-      fontFamily: window.THEME.FONT, fontSize: '15px', color: window.THEME.CSS.dim
+    const sub = this.add.text(CFG.W / 2, CFG.H / 2 + window.THEME.T.SP.m, caption, {
+      fontFamily: window.THEME.FONT, fontSize: window.THEME.T.TYPE.s + 'px', color: window.THEME.CSS.dim
     }).setOrigin(0.5).setDepth(22).setAlpha(0);
 
     this.tweens.add({
@@ -516,8 +541,10 @@ class Play extends Phaser.Scene {
   banner(main, sub, color, tint) {
     this.bigText.setText(main).setColor(color).setAlpha(0).setScale(0.82);
     this.subText.setText(sub).setAlpha(0);
-    this.hintText.setAlpha(0);
+    this.hintLayer.forEach(o => o.setAlpha(0));
 
+    this.bannerLayer.forEach(o => o.setAlpha(0));
+    this.tweens.add({ targets: this.bannerLayer, alpha: 1, duration: 200 });
     this.tweens.add({
       targets: this.bigText, alpha: 1, scale: 1, duration: 220, ease: 'Back.easeOut'
     });
@@ -586,7 +613,7 @@ class Play extends Phaser.Scene {
 
     this.launched = true;
     this.aimGfx.clear();
-    this.hintText.setAlpha(0);
+    this.hintLayer.forEach(o => o.setAlpha(0));
 
     const attempts = (this.registry.get('attempts') || 0) + 1;
     this.registry.set('attempts', attempts);
@@ -694,6 +721,7 @@ class Play extends Phaser.Scene {
       if ((this.levelIndex + 1) % 3 === 0 && window.PORTAL.canShowAds()) {
         this.bigText.setText('');
         this.subText.setText('');
+        this.bannerLayer.forEach(o => o.setAlpha(0));
         window.PORTAL.midgame(advance);
       } else {
         advance();
@@ -727,11 +755,11 @@ class Play extends Phaser.Scene {
    * KEEP TRYING button beside it is identical in size, font and colour.
    */
   offerSkip() {
-    const y = CFG.H / 2 + 86;
+    const y = CFG.H / 2 + window.THEME.T.SP.xxl + window.THEME.T.SP.xl;
     const make = (x, text, onTap) => {
       const b = this.add.text(x, y, text, {
         fontFamily: window.THEME.FONT,
-        fontSize: '17px',
+        fontSize: window.THEME.T.TYPE.m + 'px',
         color: window.THEME.CSS.text,
         backgroundColor: '#1A2238',
         padding: { x: 18, y: 10 }

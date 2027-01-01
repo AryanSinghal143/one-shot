@@ -235,3 +235,71 @@ reach. Re-run `node test-levels.js` after touching any of them.
   in the existing format, and state which difficulty band they target.
 - Never change `generator.js` without running `node test-levels.js` after.
 - Never change `CFG` values unless explicitly asked to tune feel.
+
+
+## Visual system
+
+Added 1 Jan 2027. Every number in the interface comes from `window.THEME.T`
+in `theme.js`. If you are adding UI and reach for a number that is not in
+that block, the answer is to use one that is.
+
+### 8-point grid
+
+`T.SP` = 4 / 8 / 16 / 24 / 32 / 48 / 64.
+
+Every position, gap and panel size in the chrome is one of these or a sum of
+them. `xs` (4) is the only half-step and exists for optically centring a line
+of text inside a bar.
+
+The grid governs the interface, not the playfield. Level geometry keeps its
+own coordinates: those twenty levels are solver-verified, and re-snapping a
+wall to the nearest 8 pixels would change which shots win. The play area stays
+960 x 540 because that is exactly 16:9, which is what the portals want.
+
+### Four type sizes
+
+`T.TYPE` = xl 48 / l 28 / m 20 / s 15. There is no fifth size.
+
+  xl   the win and miss banner, the game's name
+  l    level-name card, difficulty card labels
+  m    hints, banner subtext, the tagline
+  s    every piece of meta: HUD, counters, sublabels, footer
+
+15 is the floor, not a preference. At the smallest iframe a portal serves
+(800 x 450) the canvas renders at 0.755 scale, and 15 x 0.755 = 11.3px.
+Below that, text stops being legible on a laptop screen.
+
+### Hierarchy by opacity
+
+`T.A` = full 1 / high 0.74 / mid 0.48 / low 0.26.
+
+Size says what kind of thing it is; opacity says how much it wants you right
+now. The level you are on is `high`. Your streak is `mid`. Both are size `s` --
+the difference between them is carried entirely by opacity, which is why the
+HUD reads as one quiet row instead of two competing ones.
+
+### Layered glass
+
+`THEME.glass(scene, x, y, w, h, opts)` builds one pane:
+
+  1. a soft shadow, offset down, because the light is above
+  2. a translucent body
+  3. a sheen across the top, drawn as eight stacked bands so it fades
+     instead of ending on a hard line
+  4. a lit top edge, and a dark one beneath it for thickness
+  5. a hairline border
+
+`THEME.pill()` is the same thing with a full radius, for a single line.
+
+Four surfaces use it: the top bar, the bottom bar, the hint pill, and the
+banner. Nothing else floats. The chrome sitting on glass is also what makes
+it readable over a level -- the old fix for that was a black outline on every
+glyph, which made small text muddy. The pane does the job properly.
+
+### Ambient light
+
+`THEME.ambient()` places one key light above and to the left and one cool
+bounce off the floor, both breathing on a slow cycle. `T.LIGHT` holds its
+position, so if you move the key light, every lit edge in `glass()` should
+move with it. Right now everything is lit from above: top edges catch light,
+shadows fall down.

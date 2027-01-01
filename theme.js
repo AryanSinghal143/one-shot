@@ -275,5 +275,118 @@ window.THEME = {
       .setTint(0xBFD4FF).setAlpha(0.33).setDepth(4);
     if (img.setBlendMode) img.setBlendMode(Phaser.BlendModes.ADD);
     return img;
+  },
+
+  /* ==================================================================
+     DESIGN TOKENS
+     Every size, gap and opacity in the interface comes from here.
+     Nothing in the UI uses a number that is not in this block.
+     ================================================================== */
+  T: {
+    /* 8-point spacing. Chrome positions snap to these; XS is the only
+       half-step, for optical centring inside a bar. */
+    SP: { xs: 4, s: 8, m: 16, l: 24, xl: 32, xxl: 48, huge: 64 },
+
+    /* Four type sizes, and only four. The smallest is 15 because at the
+       smallest iframe a portal will serve (800x450) the canvas renders
+       at 0.755 scale, and 15 x 0.755 = 11.3px -- the floor for legibility. */
+    TYPE: { xl: 48, l: 28, m: 20, s: 15 },
+
+    /* Hierarchy is carried by opacity as much as by size.
+       full = the thing you act on, low = background information. */
+    A: { full: 1, high: 0.74, mid: 0.48, low: 0.26 },
+
+    R: { sm: 4, md: 8, lg: 16, pill: 9999 },
+
+    /* The key light sits above and to the left, so every lit edge in the
+       interface is a top edge and every shadow falls down and right. */
+    LIGHT: { x: 0.30, y: -0.10, tint: 0x8FA8FF }
+  },
+
+  /* ------------------------------------------------------------------
+     A pane of glass: soft shadow, translucent body, a sheen across the
+     top half and a lit top edge. Used for every surface that floats
+     above the playfield.
+     ------------------------------------------------------------------ */
+  glass: function (scene, x, y, w, h, o) {
+    o = o || {};
+    const depth = o.depth === undefined ? 10 : o.depth;
+    const r = Math.min(o.radius === undefined ? this.T.R.lg : o.radius, h / 2, w / 2);
+    const left = x - w / 2, top = y - h / 2;
+    const out = [];
+
+    if (o.shadow !== false) {
+      const sh = scene.add.image(x, y + this.T.SP.s, 'glow')
+        .setDisplaySize(w * 1.04, h * 1.9)
+        .setTint(0x000000)
+        .setAlpha(o.shadowAlpha === undefined ? 0.34 : o.shadowAlpha)
+        .setDepth(depth - 1);
+      out.push(sh);
+    }
+
+    const g = scene.add.graphics().setDepth(depth);
+
+    g.fillStyle(o.fill === undefined ? 0x0E1526 : o.fill,
+                o.alpha === undefined ? 0.58 : o.alpha);
+    g.fillRoundedRect(left, top, w, h, r);
+
+    // Sheen: the glass is brighter where the key light strikes it.
+    // Stacked bands rather than one block, so it fades out instead of
+    // ending on a hard line across the middle of the pane.
+    const sheen = o.sheen === undefined ? 0.045 : o.sheen;
+    const bands = 8;
+    const reach = Math.max(h * 0.62, r);
+    for (let i = 1; i <= bands; i++) {
+      g.fillStyle(0xFFFFFF, sheen / bands);
+      g.fillRoundedRect(left, top, w, Math.max(reach * (i / bands), r),
+                        { tl: r, tr: r, bl: 0, br: 0 });
+    }
+
+    // the lit top edge, and a darker one underneath it for thickness
+    g.fillStyle(0xFFFFFF, 0.17);
+    g.fillRect(left + r, top, w - r * 2, 1);
+    g.fillStyle(0x000000, 0.22);
+    g.fillRect(left + r, top + h - 1, w - r * 2, 1);
+
+    g.lineStyle(1, o.edge === undefined ? 0xFFFFFF : o.edge,
+                   o.edgeAlpha === undefined ? 0.08 : o.edgeAlpha);
+    g.strokeRoundedRect(left + 0.5, top + 0.5, w - 1, h - 1, r);
+
+    out.push(g);
+    return out;
+  },
+
+  /* A fully rounded pane, for a single line of text. */
+  pill: function (scene, x, y, w, h, o) {
+    o = Object.assign({ radius: h / 2 }, o || {});
+    return this.glass(scene, x, y, w, h, o);
+  },
+
+  /* ------------------------------------------------------------------
+     Ambient light. One key light above and left, one cool bounce off
+     the floor, both breathing slowly so the scene is never flat.
+     ------------------------------------------------------------------ */
+  ambient: function (scene, w, h) {
+    const L = this.T.LIGHT;
+
+    const key = scene.add.image(w * L.x, h * L.y, 'glow')
+      .setDisplaySize(w * 1.3, h * 1.5)
+      .setTint(L.tint).setAlpha(0.14).setDepth(-35);
+    if (key.setBlendMode) key.setBlendMode(Phaser.BlendModes.ADD);
+
+    const bounce = scene.add.image(w * 0.64, h * 1.04, 'glow')
+      .setDisplaySize(w * 1.15, h * 0.7)
+      .setTint(this.C.bouncerEd).setAlpha(0.06).setDepth(-35);
+    if (bounce.setBlendMode) bounce.setBlendMode(Phaser.BlendModes.ADD);
+
+    scene.tweens.add({
+      targets: key, alpha: 0.20, duration: 5200,
+      yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
+    });
+    scene.tweens.add({
+      targets: bounce, alpha: 0.10, duration: 6800, delay: 900,
+      yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
+    });
+    return [key, bounce];
   }
 };
